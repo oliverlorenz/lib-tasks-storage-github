@@ -7,6 +7,14 @@ updates:
       day: monday
     commit-message:
       prefix: "chore"
+    ignore:
+      # 10.x targets conventional-changelog-writer@9, but
+      # @semantic-release/release-notes-generator@14 still ships writer@8:
+      # 10.4.1 breaks the release ("Missing helper"), 10.0.0-10.4.0 silently drop
+      # all sections from the release notes. Remove once release-notes-generator
+      # depends on conventional-changelog-writer@9 or newer. See #21.
+      - dependency-name: "conventional-changelog-conventionalcommits"
+        versions: [">=10.0.0"]
     groups:
       eslint:
         patterns:
