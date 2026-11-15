@@ -1,6 +1,5 @@
-// Placeholder entry point for the @oliverlorenz/lib-tasks-storage-github template.
-// Delete this once real source files exist — it only exists so the build,
-// lint, and test tooling have something to run against.
-export function placeholder(): string {
-  return 'replace-me';
-}
+export type {
+  GithubStorageConfig,
+  ResolvedGithubStorageConfig,
+} from './github-storage-config/index.js';
+export { DEFAULT_LABEL_PREFIX, GithubStorageConfigService } from './github-storage-config/index.js';
