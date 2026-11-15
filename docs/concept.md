@@ -24,11 +24,18 @@ Milestone-Beschreibung:
 <sichtbare Beschreibung als Markdown>
 
 <!-- lib-tasks:meta
-{"id":"6f1c…","priority":2,"important":true,"startDate":"2026-11-20T00:00:00.000Z"}
+{"id":"6f1c…","priority":2,"important":true,"startDate":{"$date":"2026-11-20T00:00:00.000Z"}}
 -->
 ```
 
-`Date`-Felder werden als ISO-8601 serialisiert und beim Lesen wieder zu `Date`.
+- `Date`-Werte werden als getaggtes ISO-8601 (`{"$date":"…"}`) gespeichert und beim Lesen wieder zu
+  `Date` — so werden nur echte Datumswerte zurückverwandelt, nicht etwa ein Link-Label, das zufällig
+  wie ein Datum aussieht.
+- `--` wird im JSON als `--` escaped, damit kein Wert (z. B. `a --> b`) den HTML-Kommentar
+  vorzeitig beendet.
+- Windows-Zeilenumbrüche (`\r\n`, z. B. nach Bearbeitung im GitHub-Webeditor) werden toleriert.
+- Ein Meta-Block mit ungültigem JSON oder einem Nicht-Objekt wird wie ein fehlender Block behandelt;
+  der komplette Body gilt dann als Beschreibung.
 
 ## Entitäten
 
