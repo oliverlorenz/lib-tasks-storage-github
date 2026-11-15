@@ -4,14 +4,12 @@
     "conventional-changelog-conventionalcommits",
     "eslint-config-prettier",
     "vitest-mock-extended",
-    "type-fest",
-    "@octokit/rest",
-    "@oliverlorenz/lib-tasks"
+    "type-fest"
   ],
   "rules": {
     "enumMembers": "off"
   },
   "ignore": [
-    "src/issue-metadata/index.ts"
+    "src/github-task-storage/index.ts"
   ]
 }

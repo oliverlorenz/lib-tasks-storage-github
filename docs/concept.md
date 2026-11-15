@@ -66,6 +66,21 @@ ohne Marker-Label und Pull Requests werden ignoriert.
 
 `epicId` steht nur im Meta-Block — Labels mit UUIDs würden die Label-Liste unbrauchbar machen.
 
+Regeln im Detail (`GithubTaskMapper`):
+
+- Für nativ gemappte Felder ist GitHub maßgeblich: Wer ein Issue in der GitHub-Oberfläche
+  umbenennt, schließt, labelt oder zuweist, sieht die Änderung beim nächsten Lesen im `Task`.
+- Beim Lesen gilt: `closed` mit `state_reason` `not_planned` oder `duplicate` → `cancelled`, jedes
+  andere `closed` (auch ohne Grund) → `done`. Bei offenen Issues hat `<prefix>:blocked` Vorrang vor
+  `<prefix>:in-progress`.
+- Tags, die mit einem reservierten Label kollidieren (`<prefix>` oder `<prefix>:…`), werden
+  abgelehnt (`toIssuePayload` → `undefined`, `toIssuePayloadOrFail` → Fehler); reservierte Labels
+  erscheinen beim Lesen nie in `tags`.
+- Ungültige Metadaten (fehlende Pflichtfelder, falsche Typen) machen das Issue unlesbar:
+  `fromIssue` → `undefined`, `fromIssueOrFail` → Fehler mit Issue-Nummer und betroffenem Feld.
+- Die REST-API legt Issues immer offen an — ein Task mit Status `done`/`cancelled` wird vom Storage
+  daher angelegt und direkt danach geschlossen.
+
 ## Milestone-Mapping
 
 | lib-tasks | GitHub |
