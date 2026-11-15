@@ -1,0 +1,10 @@
+## 1.0.0 (2026-11-15)
+
+### Features
+
+* add GithubTaskMapper ([#20](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/20)) ([7937f2e](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/7937f2e5f0c6b2d6d12956b4ab4abf03b164c3bf)), closes [#6](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/6) [#4](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/4) [#3](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/3)
+* add issue metadata block serialization ([#19](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/19)) ([55a87b9](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/55a87b9e81461adf907ea714e0cd9aaadb5fbdbe)), closes [#3](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/3) [#2](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/2)
+
+### Bug Fixes
+
+* pin conventionalcommits preset to 9.3.1 to unblock releases ([#22](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/22)) ([e6b0d15](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/e6b0d1550bfd4f2153fa43ee93c4707bb52ef259)), closes [#19](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/19) [#21](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/21)
