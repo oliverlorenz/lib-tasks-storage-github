@@ -86,5 +86,9 @@
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
+  },
+  "overrides": {
+    "basic-ftp": "^6.2.6",
+    "markdown-it": "^15.0.3"
   }
 }
