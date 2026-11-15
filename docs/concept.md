@@ -128,12 +128,25 @@ Regeln im Detail (`GithubTaskMapper`):
 ```text
 src/
   github-storage-config/     GithubStorageConfig, Default-Werte, Validierung
+  github-client/             GithubClient-Port + OctokitGithubClient (einziger Octokit-Kontakt)
+  github-labels/             reservierte Label-Namen (Marker, Status, Epic)
   issue-metadata/            Meta-Block lesen/schreiben, Date-(De-)Serialisierung
   github-task-storage/       GithubTaskMapper, GithubTaskStorage implements TaskStorage
   github-milestone-storage/  GithubMilestoneStorage implements MilestoneStorage
   github-epic-storage/       GithubEpicStorage implements EpicStorage
   index.ts
 ```
+
+Die Storages sprechen GitHub nur über das interne `GithubClient`-Interface an.
+`OctokitGithubClient` kapselt die GitHub-Eigenheiten (Issues werden immer offen angelegt und bei
+Bedarf direkt geschlossen, Löschen per GraphQL, Pull Requests aus Issue-Listen herausfiltern,
+Fehler mit Operation und Repo anreichern). In Tests ersetzt ein In-Memory-`FakeGithubClient` die
+API, sodass die Storages gegen dieselben Szenarien wie die In-Memory-Storages aus `lib-tasks`
+getestet werden.
+
+`@octokit/rest` und `@oliverlorenz/lib-tasks` sind `peerDependencies`: Konsumenten erzeugen und
+konfigurieren die `Octokit`-Instanz selbst (Auth, Retries, Throttling, Enterprise-URL); aus
+beiden Paketen werden nur Typen importiert.
 
 ## Phasen
 

@@ -7,8 +7,8 @@ import type {
   GithubIssuePayload,
   GithubIssueState,
   GithubIssueStateReason,
-  MappingResult,
-} from './github-task.types.js';
+} from '../github-client/index.js';
+import type { MappingResult } from './github-task.types.js';
 import { TaskMetadataMapper } from './task-metadata.mapper.js';
 
 type GithubIssueStatus = {
