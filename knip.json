@@ -10,5 +10,8 @@
   ],
   "rules": {
     "enumMembers": "off"
-  }
+  },
+  "ignore": [
+    "src/issue-metadata/index.ts"
+  ]
 }
