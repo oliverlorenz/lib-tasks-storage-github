@@ -42,14 +42,20 @@
     "type": "git",
     "url": "git+https://github.com/oliverlorenz/lib-tasks-storage-github.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "lib-tasks",
+    "task-storage",
+    "github",
+    "github-issues",
+    "octokit"
+  ],
+  "author": "Oliver Lorenz",
+  "license": "MIT",
   "bugs": {
     "url": "https://github.com/oliverlorenz/lib-tasks-storage-github/issues"
   },
   "homepage": "https://github.com/oliverlorenz/lib-tasks-storage-github#readme",
-  "description": "",
+  "description": "GitHub Issues storage backend for @oliverlorenz/lib-tasks (tasks as issues, milestones as GitHub milestones, epics as labelled issues)",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -57,6 +63,7 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
+    "@oliverlorenz/lib-tasks": "^1.0.0",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/git": "^11.0.1",
     "@types/node": "^26.1.0",
@@ -90,5 +97,11 @@
   "overrides": {
     "basic-ftp": "^6.2.6",
     "markdown-it": "^15.0.3"
+  },
+  "dependencies": {
+    "@octokit/rest": "^22.0.1"
+  },
+  "peerDependencies": {
+    "@oliverlorenz/lib-tasks": "^1.0.0"
   }
 }

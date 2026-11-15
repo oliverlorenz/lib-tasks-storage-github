@@ -1,0 +1,125 @@
+# Konzept: lib-tasks-storage-github
+
+Storage-Adapter für [`@oliverlorenz/lib-tasks`](https://github.com/oliverlorenz/lib-tasks), der
+Tasks, Milestones und Epics in einem GitHub-Repository persistiert. Implementiert die
+Port-Interfaces `TaskStorage`, `MilestoneStorage` und `EpicStorage` aus `lib-tasks`, ohne
+`TaskService`/`MilestoneService`/`EpicService` anzufassen.
+
+**Tracking:** Jede Phase ist eine
+[GitHub Issue](https://github.com/oliverlorenz/lib-tasks-storage-github/issues) in diesem Repo.
+
+## Ziele
+
+- Tasks sind in der GitHub-Oberfläche als normale Issues sichtbar und bearbeitbar.
+- Verlustfreie Persistenz aller `lib-tasks`-Felder.
+- Stateless, kein Cache, Konfiguration und `Octokit` per Dependency Injection.
+
+## Grundprinzip
+
+Felder mit nativem GitHub-Gegenstück werden nativ gemappt. Alle übrigen Felder — inklusive der
+`lib-tasks`-`id` — landen in einem versteckten Meta-Block am Ende des Issue-Bodys bzw. der
+Milestone-Beschreibung:
+
+```text
+<sichtbare Beschreibung als Markdown>
+
+<!-- lib-tasks:meta
+{"id":"6f1c…","priority":2,"important":true,"startDate":"2026-11-20T00:00:00.000Z"}
+-->
+```
+
+`Date`-Felder werden als ISO-8601 serialisiert und beim Lesen wieder zu `Date`.
+
+## Entitäten
+
+| lib-tasks | GitHub |
+| --- | --- |
+| `Task` | Issue mit Marker-Label `<prefix>` |
+| `Milestone` | nativer GitHub Milestone |
+| `Epic` | Issue mit Marker-Label `<prefix>` und Label `<prefix>:epic` |
+
+`<prefix>` ist über `GithubStorageConfig.labelPrefix` konfigurierbar (Default `lib-tasks`). Issues
+ohne Marker-Label und Pull Requests werden ignoriert.
+
+## Task-Mapping
+
+| lib-tasks | GitHub |
+| --- | --- |
+| `title` | Issue-Titel |
+| `description` | sichtbarer Teil des Bodys |
+| `status: todo` | `open` |
+| `status: in_progress` | `open` + Label `<prefix>:in-progress` |
+| `status: blocked` | `open` + Label `<prefix>:blocked` |
+| `status: done` | `closed`, `state_reason: completed` |
+| `status: cancelled` | `closed`, `state_reason: not_planned` |
+| `tags` | Labels (ohne Marker-, Status- und Epic-Labels) |
+| `assignees` | Issue-Assignees (müssen GitHub-Logins mit Repo-Zugriff sein) |
+| `milestoneId` | Meta-Block (maßgeblich), zusätzlich als nativer Milestone gespiegelt |
+| alle übrigen Felder | Meta-Block |
+
+`epicId` steht nur im Meta-Block — Labels mit UUIDs würden die Label-Liste unbrauchbar machen.
+
+## Milestone-Mapping
+
+| lib-tasks | GitHub |
+| --- | --- |
+| `title` | Titel |
+| `dueDate` | `due_on` |
+| `status: open` | `open` |
+| `status: reached` / `missed` | `closed`, Unterscheidung im Meta-Block |
+| `id`, `epicId` | Meta-Block der Beschreibung |
+
+## Epic-Mapping
+
+| lib-tasks | GitHub |
+| --- | --- |
+| `title` | Issue-Titel |
+| `description` | sichtbarer Teil des Bodys |
+| `status: open` / `closed` | Issue-State |
+| `id`, `color`, `startDate`, `targetDate` | Meta-Block |
+
+## Operationen
+
+- **`create`**: legt Issue/Milestone an; die von den Services vergebene `id` (UUID) bleibt
+  unverändert. Benötigte Labels werden bei Bedarf angelegt.
+- **`findById`**: lädt alle verwalteten Issues bzw. Milestones (`state=all`, paginiert) und filtert
+  nach `meta.id`. Bewusst keine Search-API: sie ist eventually consistent, frisch angelegte Tasks
+  wären nicht sofort auffindbar.
+- **`update`**: lesen, Patch mergen, in einem einzigen PATCH-Request zurückschreiben.
+- **`list(query)`**: `status`, `assignee` und `tag` werden, wo möglich, als API-Filter
+  durchgereicht; `parentId`, `dependsOnTaskId`, `epicId` und `milestoneId` werden client-seitig
+  gefiltert.
+- **`delete`**: hartes Löschen. Issues (Tasks, Epics) über die GraphQL-Mutation `deleteIssue`
+  (benötigt Admin-Rechte auf dem Repo), Milestones über REST `DELETE /milestones/{number}`.
+
+## Bekannte Grenzen
+
+- **Lost Update**: GitHub bietet für Issues kein Optimistic Locking — parallele `update`-Aufrufe
+  können sich gegenseitig überschreiben.
+- **Performance**: `findById` kostet ⌈n/100⌉ Requests bei n verwalteten Issues; geeignet für
+  persönliche bzw. kleine Task-Repos, nicht für Tausende Tasks (REST-Limit 5000 Requests/Stunde).
+- **Assignees**: ungültige Logins lehnt GitHub ab; der Fehler wird mit sprechender Meldung
+  weitergereicht.
+
+## Domain-Struktur
+
+```text
+src/
+  github-storage-config/     GithubStorageConfig, Default-Werte, Validierung
+  issue-metadata/            Meta-Block lesen/schreiben, Date-(De-)Serialisierung
+  github-task-storage/       GithubTaskMapper, GithubTaskStorage implements TaskStorage
+  github-milestone-storage/  GithubMilestoneStorage implements MilestoneStorage
+  github-epic-storage/       GithubEpicStorage implements EpicStorage
+  index.ts
+```
+
+## Phasen
+
+1. Repo-Setup und Konzept (#1)
+2. Meta-Block-Serialisierung (#2)
+3. `GithubTaskMapper` (#3)
+4. `GithubTaskStorage` (#4)
+5. `GithubMilestoneStorage` (#5)
+6. `GithubEpicStorage` (#6)
+7. Optional: `parentId` und `finish_to_start`-Dependencies als native Sub-Issues bzw.
+   „blocked by“ spiegeln; der Meta-Block bleibt maßgeblich (#7)

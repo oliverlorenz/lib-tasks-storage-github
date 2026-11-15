@@ -1,7 +1,6 @@
 # CLAUDE.md
 
-TypeScript library template. Published as `@oliverlorenz/lib-tasks-storage-github` to the GitHub npm registry.
-
+GitHub storage backend (Issues, Milestones) for `@oliverlorenz/lib-tasks`; design in `docs/concept.md`. Published as `@oliverlorenz/lib-tasks-storage-github` to the GitHub npm registry.
 
 ## Commands
 

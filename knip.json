@@ -4,7 +4,9 @@
     "conventional-changelog-conventionalcommits",
     "eslint-config-prettier",
     "vitest-mock-extended",
-    "type-fest"
+    "type-fest",
+    "@octokit/rest",
+    "@oliverlorenz/lib-tasks"
   ],
   "rules": {
     "enumMembers": "off"
