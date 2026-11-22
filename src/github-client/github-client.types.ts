@@ -11,7 +11,7 @@ export type GithubRepository = {
 
 export type GithubIssue = Pick<
   GithubIssueResponse,
-  'number' | 'node_id' | 'title' | 'body' | 'state' | 'state_reason' | 'labels' | 'assignees'
+  'id' | 'number' | 'node_id' | 'title' | 'body' | 'state' | 'state_reason' | 'labels' | 'assignees'
 >;
 
 export type GithubIssueState = 'open' | 'closed';
@@ -59,4 +59,8 @@ export interface GithubClient {
     payload: GithubMilestonePayload,
   ): Promise<GithubMilestone>;
   deleteMilestone(milestoneNumber: number): Promise<void>;
+  addSubIssue(parentIssueNumber: number, subIssueId: number): Promise<void>;
+  removeSubIssue(parentIssueNumber: number, subIssueId: number): Promise<void>;
+  addBlockedByDependency(issueNumber: number, blockingIssueId: number): Promise<void>;
+  removeBlockedByDependency(issueNumber: number, blockingIssueId: number): Promise<void>;
 }

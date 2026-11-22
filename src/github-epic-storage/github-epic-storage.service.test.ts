@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { FakeGithubClient } from '../github-client/github-client.mocks.js';
 import { GithubLabelsMapper } from '../github-labels/index.js';
 import { IssueMetadataService } from '../issue-metadata/index.js';
-import { GithubTaskMapper, GithubTaskStorage } from '../github-task-storage/index.js';
+import {
+  GithubTaskMapper,
+  GithubTaskRelationsService,
+  GithubTaskStorage,
+} from '../github-task-storage/index.js';
 import { mockLabelPrefix, mockMinimalTask } from '../github-task-storage/github-task.mocks.js';
 import { GithubEpicMapper } from './github-epic.mapper.js';
 import { mockFullEpic, mockMinimalEpic } from './github-epic.mocks.js';
@@ -208,6 +212,7 @@ describe('GithubEpicStorage', () => {
         GithubTaskMapper.createInstance(mockLabelPrefix, metadataService),
         GithubLabelsMapper.fromLabelPrefix(mockLabelPrefix),
         metadataService,
+        GithubTaskRelationsService.createInstance(client),
       );
       await storage.create(mockMinimalEpic);
       await taskStorage.create({ ...mockMinimalTask, epicId: mockMinimalEpic.id });

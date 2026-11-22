@@ -7,12 +7,9 @@ import type { GithubLabelNames } from '../github-labels/index.js';
 import { GithubStorageConfigService } from '../github-storage-config/index.js';
 import type { GithubStorageConfig } from '../github-storage-config/index.js';
 import { IssueMetadataService } from '../issue-metadata/index.js';
+import { GithubTaskRelationsService } from './github-task-relations.service.js';
 import { GithubTaskMapper } from './github-task.mapper.js';
-
-type ManagedTaskIssue = {
-  issue: GithubIssue;
-  task: Task;
-};
+import type { ManagedTaskIssue } from './github-task.types.js';
 
 const OPEN_STATUSES: readonly TaskStatus[] = ['todo', 'in_progress', 'blocked'];
 const CLOSED_STATUSES: readonly TaskStatus[] = ['done', 'cancelled'];
@@ -21,11 +18,13 @@ export class GithubTaskStorage implements TaskStorage {
   public static createInstance(octokit: Octokit, config: GithubStorageConfig): GithubTaskStorage {
     const { owner, repo, labelPrefix } = GithubStorageConfigService.resolveConfigOrFail(config);
     const metadataService = IssueMetadataService.createInstance();
+    const client = OctokitGithubClient.createInstance(octokit, { owner, repo });
     return new GithubTaskStorage(
-      OctokitGithubClient.createInstance(octokit, { owner, repo }),
+      client,
       GithubTaskMapper.createInstance(labelPrefix, metadataService),
       GithubLabelsMapper.fromLabelPrefix(labelPrefix),
       metadataService,
+      GithubTaskRelationsService.createInstance(client),
     );
   }
 
@@ -34,13 +33,22 @@ export class GithubTaskStorage implements TaskStorage {
     private readonly mapper: GithubTaskMapper,
     private readonly labels: GithubLabelNames,
     private readonly metadataService: IssueMetadataService,
+    private readonly relations: GithubTaskRelationsService,
   ) {}
 
   public async create(task: Task): Promise<Task> {
     const milestoneNumber = await this.findMilestoneNumberOrFail(task.milestoneId);
     const payload = this.mapper.toIssuePayloadOrFail(task, milestoneNumber);
     const issue = await this.client.createIssue(payload);
-    return this.mapper.fromIssueOrFail(issue);
+    const created = this.mapper.fromIssueOrFail(issue);
+    if (this.relations.hasRelationChanges(undefined, created)) {
+      await this.relations.mirrorRelations({
+        issue,
+        current: created,
+        managedIssues: await this.listAllManagedIssues(),
+      });
+    }
+    return created;
   }
 
   public async findById(id: TaskId): Promise<Task | undefined> {
@@ -49,7 +57,8 @@ export class GithubTaskStorage implements TaskStorage {
   }
 
   public async update(id: TaskId, patch: Partial<Task>): Promise<Task | undefined> {
-    const managed = await this.findManagedIssue(id);
+    const managedIssues = await this.listAllManagedIssues();
+    const managed = managedIssues.find((candidate) => candidate.task.id === id);
     if (managed === undefined) {
       return undefined;
     }
@@ -57,7 +66,14 @@ export class GithubTaskStorage implements TaskStorage {
     const milestoneNumber = await this.findMilestoneNumberOrFail(updated.milestoneId);
     const payload = this.mapper.toIssuePayloadOrFail(updated, milestoneNumber);
     const issue = await this.client.updateIssue(managed.issue.number, payload);
-    return this.mapper.fromIssueOrFail(issue);
+    const result = this.mapper.fromIssueOrFail(issue);
+    await this.relations.mirrorRelations({
+      issue,
+      previous: managed.task,
+      current: result,
+      managedIssues,
+    });
+    return result;
   }
 
   public async delete(id: TaskId): Promise<boolean> {
@@ -77,11 +93,12 @@ export class GithubTaskStorage implements TaskStorage {
   }
 
   private async findManagedIssue(id: TaskId): Promise<ManagedTaskIssue | undefined> {
-    const managedIssues = await this.listManagedIssues({
-      labels: [this.labels.marker],
-      state: 'all',
-    });
+    const managedIssues = await this.listAllManagedIssues();
     return managedIssues.find((managed) => managed.task.id === id);
+  }
+
+  private async listAllManagedIssues(): Promise<ManagedTaskIssue[]> {
+    return this.listManagedIssues({ labels: [this.labels.marker], state: 'all' });
   }
 
   private async listManagedIssues(filter: GithubIssueListFilter): Promise<ManagedTaskIssue[]> {

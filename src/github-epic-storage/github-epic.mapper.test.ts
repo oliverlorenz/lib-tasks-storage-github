@@ -8,6 +8,7 @@ const mapper = GithubEpicMapper.createInstance(mockLabelPrefix);
 
 function createIssueWithBody(body: string | null): GithubIssue {
   return {
+    id: 1009,
     number: 9,
     node_id: 'I_node_9',
     title: 'Epic',

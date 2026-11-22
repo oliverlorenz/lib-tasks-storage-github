@@ -1,12 +1,13 @@
 import type { Task } from '@oliverlorenz/lib-tasks';
-import { beforeEach, describe, expect, test } from 'vitest';
-import { FakeGithubClient } from '../github-client/github-client.mocks.js';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { FakeGithubClient, toMockIssueId } from '../github-client/github-client.mocks.js';
 import { GithubLabelsMapper } from '../github-labels/index.js';
 import {
   GithubMilestoneMapper,
   GithubMilestoneStorage,
 } from '../github-milestone-storage/index.js';
 import { IssueMetadataService } from '../issue-metadata/index.js';
+import { GithubTaskRelationsService } from './github-task-relations.service.js';
 import { GithubTaskMapper } from './github-task.mapper.js';
 import {
   createMockMilestoneDescription,
@@ -29,6 +30,7 @@ beforeEach(() => {
     GithubTaskMapper.createInstance(mockLabelPrefix, metadataService),
     GithubLabelsMapper.fromLabelPrefix(mockLabelPrefix),
     metadataService,
+    GithubTaskRelationsService.createInstance(client),
   );
 });
 
@@ -438,6 +440,157 @@ describe('GithubTaskStorage', () => {
       const stored = await storage.findById(mockTask.id);
       expect(stored?.title).toBe(mockTask.title);
       expect(stored?.tags).toEqual(mockTask.tags);
+    });
+  });
+
+  describe('native relations', () => {
+    const parentTask: Task = { ...mockTask, id: 'task-parent', title: 'Parent' };
+    const otherParentTask: Task = { ...mockTask, id: 'task-other-parent', title: 'Other parent' };
+    const blockingTask: Task = { ...mockTask, id: 'task-blocking', title: 'Blocking' };
+    const childTask: Task = { ...mockTask, id: 'task-child', title: 'Child' };
+
+    function issueNumberOf(taskId: string): number {
+      const issue = client.issues.find((candidate) => candidate.body?.includes(`"id":"${taskId}"`));
+      if (issue === undefined) {
+        throw new Error(`no issue for ${taskId}`);
+      }
+      return issue.number;
+    }
+
+    test('links a sub-task as sub-issue of its parent issue on create', async () => {
+      await storage.create(parentTask);
+
+      await storage.create({ ...childTask, parentId: parentTask.id });
+
+      expect(client.parentNumberBySubIssueId.get(toMockIssueId(issueNumberOf(childTask.id)))).toBe(
+        issueNumberOf(parentTask.id),
+      );
+    });
+
+    test('moves the sub-issue when the parentId changes', async () => {
+      await storage.create(parentTask);
+      await storage.create(otherParentTask);
+      await storage.create({ ...childTask, parentId: parentTask.id });
+
+      await storage.update(childTask.id, { parentId: otherParentTask.id });
+
+      expect(client.parentNumberBySubIssueId.get(toMockIssueId(issueNumberOf(childTask.id)))).toBe(
+        issueNumberOf(otherParentTask.id),
+      );
+    });
+
+    test('removes the sub-issue relation when the parentId is removed', async () => {
+      await storage.create(parentTask);
+      await storage.create({ ...childTask, parentId: parentTask.id });
+
+      await storage.update(childTask.id, { parentId: undefined });
+
+      expect(client.parentNumberBySubIssueId.size).toBe(0);
+    });
+
+    test('mirrors only finish_to_start dependencies as blocked-by relations', async () => {
+      await storage.create(blockingTask);
+      await storage.create(parentTask);
+
+      await storage.create({
+        ...childTask,
+        dependencies: [
+          { taskId: blockingTask.id, type: 'finish_to_start' },
+          { taskId: parentTask.id, type: 'start_to_start' },
+        ],
+      });
+
+      expect(client.blockingIssueIdsByIssueNumber.get(issueNumberOf(childTask.id))).toEqual(
+        new Set([toMockIssueId(issueNumberOf(blockingTask.id))]),
+      );
+    });
+
+    test('removes the blocked-by relation when the dependency type changes', async () => {
+      await storage.create(blockingTask);
+      await storage.create({
+        ...childTask,
+        dependencies: [{ taskId: blockingTask.id, type: 'finish_to_start' }],
+      });
+
+      await storage.update(childTask.id, {
+        dependencies: [{ taskId: blockingTask.id, type: 'finish_to_finish' }],
+      });
+
+      expect(client.blockingIssueIdsByIssueNumber.get(issueNumberOf(childTask.id))).toEqual(
+        new Set(),
+      );
+    });
+
+    test('adds a blocked-by relation for a dependency added on update', async () => {
+      await storage.create(blockingTask);
+      await storage.create(childTask);
+
+      await storage.update(childTask.id, {
+        dependencies: [{ taskId: blockingTask.id, type: 'finish_to_start' }],
+      });
+
+      expect(client.blockingIssueIdsByIssueNumber.get(issueNumberOf(childTask.id))).toEqual(
+        new Set([toMockIssueId(issueNumberOf(blockingTask.id))]),
+      );
+    });
+
+    test('swaps the blocked-by relation when a dependency is replaced by another', async () => {
+      await storage.create(blockingTask);
+      await storage.create(parentTask);
+      await storage.create({
+        ...childTask,
+        dependencies: [{ taskId: blockingTask.id, type: 'finish_to_start' }],
+      });
+
+      await storage.update(childTask.id, {
+        dependencies: [{ taskId: parentTask.id, type: 'finish_to_start' }],
+      });
+
+      expect(client.blockingIssueIdsByIssueNumber.get(issueNumberOf(childTask.id))).toEqual(
+        new Set([toMockIssueId(issueNumberOf(parentTask.id))]),
+      );
+    });
+
+    test('skips references to unknown or the same task but keeps them in the metadata', async () => {
+      const task: Task = {
+        ...childTask,
+        parentId: 'task-unknown',
+        dependencies: [
+          { taskId: 'task-unknown', type: 'finish_to_start' },
+          { taskId: childTask.id, type: 'finish_to_start' },
+        ],
+      };
+
+      await storage.create(task);
+      await storage.update(task.id, { parentId: childTask.id, dependencies: [] });
+
+      expect(client.parentNumberBySubIssueId.size).toBe(0);
+      expect(client.blockingIssueIdsByIssueNumber.size).toBe(0);
+      await expect(storage.findById(task.id)).resolves.toEqual({
+        ...task,
+        parentId: childTask.id,
+        dependencies: [],
+      });
+    });
+
+    test('does not touch relations when an update leaves them unchanged', async () => {
+      await storage.create(parentTask);
+      await storage.create({ ...childTask, parentId: parentTask.id });
+      const addSubIssue = vi.spyOn(client, 'addSubIssue');
+      const removeSubIssue = vi.spyOn(client, 'removeSubIssue');
+
+      await storage.update(childTask.id, { title: 'Renamed child' });
+
+      expect(addSubIssue).not.toHaveBeenCalled();
+      expect(removeSubIssue).not.toHaveBeenCalled();
+    });
+
+    test('does not list issues on create when the task has no relations', async () => {
+      const listIssues = vi.spyOn(client, 'listIssues');
+
+      await storage.create(childTask);
+
+      expect(listIssues).not.toHaveBeenCalled();
     });
   });
 });
