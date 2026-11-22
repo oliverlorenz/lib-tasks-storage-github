@@ -4,8 +4,7 @@ GitHub storage backend for [`@oliverlorenz/lib-tasks`](https://github.com/oliver
 tasks are persisted as GitHub Issues, milestones as GitHub Milestones and epics as labelled issues.
 See [docs/concept.md](docs/concept.md) for the full design.
 
-> **Status:** `GithubTaskStorage` and `GithubMilestoneStorage` are available. The epic storage
-> follows in a subsequent release.
+> **Status:** `GithubTaskStorage`, `GithubMilestoneStorage` and `GithubEpicStorage` are available.
 
 ## Installation
 
@@ -107,6 +106,38 @@ Each milestone becomes one native GitHub milestone:
 - `delete` **permanently deletes** the GitHub milestone. Issues assigned to it stay, but lose their
   native milestone; their `milestoneId` remains in their metadata block.
 
+### Epics
+
+`GithubEpicStorage` implements `EpicStorage` and plugs into `EpicService`:
+
+```typescript
+import { Octokit } from '@octokit/rest';
+import { EpicService } from '@oliverlorenz/lib-tasks';
+import { GithubEpicStorage } from '@oliverlorenz/lib-tasks-storage-github';
+
+const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+const storage = GithubEpicStorage.createInstance(octokit, { owner: 'my-user', repo: 'my-tasks' });
+const epicService = EpicService.createInstance(storage);
+```
+
+Each epic becomes one issue carrying the marker label `lib-tasks` **and** the label
+`lib-tasks:epic`:
+
+| Epic | GitHub issue |
+| --- | --- |
+| `title`, `description` | title, body |
+| `status` | `open` → open · `closed` → closed as completed |
+| `id`, `color`, `startDate`, `targetDate` | hidden `<!-- lib-tasks:meta ... -->` block at the end of the body |
+
+- Only issues with both labels and a valid metadata block are epics; `GithubTaskStorage` ignores
+  them, `GithubEpicStorage` ignores tasks.
+- Title, body and state are read back from GitHub, so UI changes show up in the epic. Any closed
+  issue is a `closed` epic.
+- `update` keeps labels and assignees added in the GitHub UI (except reserved `lib-tasks:…`
+  labels). Epic issues are never assigned to a GitHub milestone — the relation is modelled the
+  other way round via `Milestone.epicId`.
+- `delete` **permanently deletes** the issue (GraphQL `deleteIssue`, requires repository admin).
+
 ### Configuration
 
 All storages share a `GithubStorageConfig`:
@@ -136,13 +167,13 @@ Tags must not collide with the label prefix: `lib-tasks` and `lib-tasks:…` are
 
 - Classic personal access token: `repo` scope.
 - Fine-grained token: repository permission **Issues: read and write** (covers milestones, too).
-- `GithubTaskStorage.delete` additionally requires the token's user to be an **admin** of the repository — GitHub
-  only lets admins delete issues.
+- `GithubTaskStorage.delete` and `GithubEpicStorage.delete` additionally require the token's user
+  to be an **admin** of the repository — GitHub only lets admins delete issues.
 
 ## Known limitations
 
 - **No optimistic locking.** `update` reads the issue or milestone, merges the patch and writes it
-  back; concurrent updates to the same task or milestone can overwrite each other.
+  back; concurrent updates to the same entity can overwrite each other.
 - **Lookups scale with the number of tasks.** `findById`, `update` and `delete` page through all
   managed issues (100 per request), because the GitHub search API is eventually consistent and
   would miss freshly created tasks. Fine for personal or small task repositories; keep the REST
