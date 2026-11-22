@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.1.0...v1.2.0) (2026-11-22)
+
+### Features
+
+* add GithubMilestoneStorage ([#24](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/24)) ([2c8f4c0](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/2c8f4c045326c84330dd4c3f214fa1647140ae8f)), closes [#5](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/5)
+
 ## [1.1.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.0.0...v1.1.0) (2026-11-22)
 
 ### Features
