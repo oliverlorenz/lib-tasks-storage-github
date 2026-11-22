@@ -1,0 +1,83 @@
+import type {
+  GithubClient,
+  GithubIssue,
+  GithubIssueListFilter,
+  GithubIssuePayload,
+  GithubMilestone,
+} from './github-client.types.js';
+
+export const mockGithubRepository = { owner: 'octo-owner', repo: 'octo-tasks' };
+
+export class FakeGithubClient implements GithubClient {
+  public readonly issues: GithubIssue[] = [];
+  public readonly milestones: GithubMilestone[] = [];
+  public readonly milestoneNumberByIssueNumber = new Map<number, number | null>();
+  private nextIssueNumber = 1;
+
+  public listIssues(filter: GithubIssueListFilter): Promise<GithubIssue[]> {
+    const matching = this.issues.filter(
+      (issue) =>
+        (filter.state === 'all' || issue.state === filter.state) &&
+        filter.labels.every((label) => this.labelNamesOf(issue).includes(label)),
+    );
+    return Promise.resolve(structuredClone(matching));
+  }
+
+  public createIssue(payload: GithubIssuePayload): Promise<GithubIssue> {
+    const issueNumber = this.nextIssueNumber++;
+    const issue = this.toIssue(issueNumber, payload);
+    this.issues.push(issue);
+    return Promise.resolve(structuredClone(issue));
+  }
+
+  public updateIssue(issueNumber: number, payload: GithubIssuePayload): Promise<GithubIssue> {
+    const index = this.issues.findIndex((issue) => issue.number === issueNumber);
+    if (index === -1) {
+      return Promise.reject(
+        new Error(`GitHub API request failed: issue #${issueNumber} not found`),
+      );
+    }
+    const issue = this.toIssue(issueNumber, payload);
+    this.issues[index] = issue;
+    return Promise.resolve(structuredClone(issue));
+  }
+
+  public deleteIssue(nodeId: string): Promise<void> {
+    const index = this.issues.findIndex((issue) => issue.node_id === nodeId);
+    if (index !== -1) {
+      this.issues.splice(index, 1);
+    }
+    return Promise.resolve();
+  }
+
+  public listMilestones(): Promise<GithubMilestone[]> {
+    return Promise.resolve(structuredClone(this.milestones));
+  }
+
+  public seedIssue(issue: Omit<GithubIssue, 'number' | 'node_id'>): GithubIssue {
+    const issueNumber = this.nextIssueNumber++;
+    const seeded: GithubIssue = { ...issue, number: issueNumber, node_id: `I_node_${issueNumber}` };
+    this.issues.push(seeded);
+    return seeded;
+  }
+
+  private toIssue(issueNumber: number, payload: GithubIssuePayload): GithubIssue {
+    this.milestoneNumberByIssueNumber.set(issueNumber, payload.milestone);
+    return {
+      number: issueNumber,
+      node_id: `I_node_${issueNumber}`,
+      title: payload.title,
+      body: payload.body,
+      state: payload.state,
+      state_reason: payload.stateReason ?? null,
+      labels: payload.labels.map((name) => ({ name })),
+      assignees: payload.assignees.map(
+        (login) => ({ login }) as NonNullable<GithubIssue['assignees']>[number],
+      ),
+    };
+  }
+
+  private labelNamesOf(issue: GithubIssue): string[] {
+    return issue.labels.map((label) => (typeof label === 'string' ? label : (label.name ?? '')));
+  }
+}

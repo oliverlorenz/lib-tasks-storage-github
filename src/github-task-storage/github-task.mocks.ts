@@ -1,5 +1,5 @@
 import type { Task } from '@oliverlorenz/lib-tasks';
-import type { GithubIssue, GithubIssuePayload } from './github-task.types.js';
+import type { GithubIssue, GithubIssuePayload } from '../github-client/index.js';
 
 export const mockLabelPrefix = 'lib-tasks';
 
@@ -67,4 +67,8 @@ export function createMockIssueFromPayload(payload: GithubIssuePayload, number =
       (login) => ({ login }) as NonNullable<GithubIssue['assignees']>[number],
     ),
   };
+}
+
+export function createMockMilestoneDescription(milestoneId: string): string {
+  return `Beta release\n\n<!-- lib-tasks:meta\n{"id":"${milestoneId}"}\n-->`;
 }

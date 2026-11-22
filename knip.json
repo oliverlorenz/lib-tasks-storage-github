@@ -3,13 +3,9 @@
   "ignoreDependencies": [
     "conventional-changelog-conventionalcommits",
     "eslint-config-prettier",
-    "vitest-mock-extended",
     "type-fest"
   ],
   "rules": {
     "enumMembers": "off"
-  },
-  "ignore": [
-    "src/github-task-storage/index.ts"
-  ]
+  }
 }

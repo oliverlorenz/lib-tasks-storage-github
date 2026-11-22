@@ -8,7 +8,7 @@ import {
   mockLabelPrefix,
   mockMinimalTask,
 } from './github-task.mocks.js';
-import type { GithubIssue } from './github-task.types.js';
+import type { GithubIssue } from '../github-client/index.js';
 
 const mapper = GithubTaskMapper.createInstance(mockLabelPrefix);
 const metadataService = IssueMetadataService.createInstance();
