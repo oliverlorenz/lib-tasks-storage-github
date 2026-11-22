@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.2.0...v1.3.0) (2026-11-22)
+
+### Features
+
+* add GithubEpicStorage ([#25](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/25)) ([d40cf92](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/d40cf92b298534af19571c629e9e1d9b03bcf7e6)), closes [#6](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/6)
+
 ## [1.2.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.1.0...v1.2.0) (2026-11-22)
 
 ### Features
