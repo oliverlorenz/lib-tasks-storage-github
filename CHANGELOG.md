@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.0.0...v1.1.0) (2026-11-22)
+
+### Features
+
+* add GithubTaskStorage ([#23](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/23)) ([606290b](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/606290bd4b6af442c5fad876edba7f64e4b1c676)), closes [#4](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/4)
+
 ## 1.0.0 (2026-11-15)
 
 ### Features
