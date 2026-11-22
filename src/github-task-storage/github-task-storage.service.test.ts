@@ -2,6 +2,10 @@ import type { Task } from '@oliverlorenz/lib-tasks';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { FakeGithubClient } from '../github-client/github-client.mocks.js';
 import { GithubLabelsMapper } from '../github-labels/index.js';
+import {
+  GithubMilestoneMapper,
+  GithubMilestoneStorage,
+} from '../github-milestone-storage/index.js';
 import { IssueMetadataService } from '../issue-metadata/index.js';
 import { GithubTaskMapper } from './github-task.mapper.js';
 import {
@@ -92,6 +96,25 @@ describe('GithubTaskStorage', () => {
 
       expect(created.milestoneId).toBe('milestone-1');
       expect(client.milestoneNumberByIssueNumber.get(client.issues[0].number)).toBe(7);
+    });
+
+    test('links a milestone created by GithubMilestoneStorage', async () => {
+      const milestoneStorage = new GithubMilestoneStorage(
+        client,
+        GithubMilestoneMapper.createInstance(),
+      );
+      await milestoneStorage.create({
+        id: 'milestone-1',
+        title: 'Beta',
+        dueDate: new Date('2026-12-01T00:00:00.000Z'),
+        status: 'open',
+      });
+
+      await storage.create({ ...mockTask, milestoneId: 'milestone-1' });
+
+      expect(client.milestoneNumberByIssueNumber.get(client.issues[0].number)).toBe(
+        client.milestones[0].number,
+      );
     });
 
     test('throws a descriptive error when the milestone does not exist', async () => {

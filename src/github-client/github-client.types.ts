@@ -38,10 +38,25 @@ export type GithubMilestone = Pick<
   'number' | 'title' | 'description' | 'state' | 'due_on'
 >;
 
+export type GithubMilestoneState = 'open' | 'closed';
+
+export type GithubMilestonePayload = {
+  title: string;
+  description: string;
+  state: GithubMilestoneState;
+  dueOn: string;
+};
+
 export interface GithubClient {
   listIssues(filter: GithubIssueListFilter): Promise<GithubIssue[]>;
   createIssue(payload: GithubIssuePayload): Promise<GithubIssue>;
   updateIssue(issueNumber: number, payload: GithubIssuePayload): Promise<GithubIssue>;
   deleteIssue(nodeId: string): Promise<void>;
   listMilestones(): Promise<GithubMilestone[]>;
+  createMilestone(payload: GithubMilestonePayload): Promise<GithubMilestone>;
+  updateMilestone(
+    milestoneNumber: number,
+    payload: GithubMilestonePayload,
+  ): Promise<GithubMilestone>;
+  deleteMilestone(milestoneNumber: number): Promise<void>;
 }

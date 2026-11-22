@@ -5,6 +5,7 @@ import type {
   GithubIssueListFilter,
   GithubIssuePayload,
   GithubMilestone,
+  GithubMilestonePayload,
   GithubRepository,
 } from './github-client.types.js';
 
@@ -88,6 +89,53 @@ export class OctokitGithubClient implements GithubClient {
         per_page: 100,
       }),
     );
+  }
+
+  public async createMilestone(payload: GithubMilestonePayload): Promise<GithubMilestone> {
+    const response = await this.request('create milestone', () =>
+      this.octokit.rest.issues.createMilestone({
+        ...this.repository,
+        ...this.toMilestoneParameters(payload),
+      }),
+    );
+    return response.data;
+  }
+
+  public async updateMilestone(
+    milestoneNumber: number,
+    payload: GithubMilestonePayload,
+  ): Promise<GithubMilestone> {
+    const response = await this.request(`update milestone #${milestoneNumber}`, () =>
+      this.octokit.rest.issues.updateMilestone({
+        ...this.repository,
+        milestone_number: milestoneNumber,
+        ...this.toMilestoneParameters(payload),
+      }),
+    );
+    return response.data;
+  }
+
+  public async deleteMilestone(milestoneNumber: number): Promise<void> {
+    await this.request(`delete milestone #${milestoneNumber}`, () =>
+      this.octokit.rest.issues.deleteMilestone({
+        ...this.repository,
+        milestone_number: milestoneNumber,
+      }),
+    );
+  }
+
+  private toMilestoneParameters(payload: GithubMilestonePayload): {
+    title: string;
+    description: string;
+    state: GithubMilestonePayload['state'];
+    due_on: string;
+  } {
+    return {
+      title: payload.title,
+      description: payload.description,
+      state: payload.state,
+      due_on: payload.dueOn,
+    };
   }
 
   private async request<T>(operation: string, call: () => Promise<T>): Promise<T> {
