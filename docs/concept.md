@@ -112,6 +112,14 @@ Regeln im Detail (`GithubMilestoneMapper`):
 | `status: open` / `closed` | Issue-State |
 | `id`, `color`, `startDate`, `targetDate` | Meta-Block |
 
+Regeln im Detail (`GithubEpicMapper`):
+
+- Ein Epic ist ein Issue mit Marker-Label **und** `<prefix>:epic` sowie gültigem Meta-Block.
+- Jedes geschlossene Issue → `closed`; geschlossen wird mit `state_reason` `completed`.
+- `update` übernimmt in der GitHub-Oberfläche gesetzte Labels (außer reservierten) und Assignees,
+  da `Epic` dafür keine Felder hat. Epic-Issues bekommen keinen nativen Milestone; die Beziehung
+  läuft über `Milestone.epicId`.
+
 ## Operationen
 
 - **`create`**: legt Issue/Milestone an; die von den Services vergebene `id` (UUID) bleibt
