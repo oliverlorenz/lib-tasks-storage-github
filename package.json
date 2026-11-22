@@ -87,7 +87,7 @@
     "publint": "^0.3.25",
     "semantic-release": "^25.0.8",
     "type-fest": "^5.10.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "typescript-strict-plugin": "^2.4.4",
     "vitest": "^5.1.0",
     "vitest-mock-extended": "^6.0.1"
