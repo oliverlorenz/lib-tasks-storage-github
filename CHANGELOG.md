@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.3.0...v1.4.0) (2026-11-22)
+
+### Features
+
+* mirror sub-tasks and dependencies as native GitHub relations ([#26](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/26)) ([567d15f](https://github.com/oliverlorenz/lib-tasks-storage-github/commit/567d15fd39202038d1e82e29bcae9ebf1c734966)), closes [#7](https://github.com/oliverlorenz/lib-tasks-storage-github/issues/7)
+
 ## [1.3.0](https://github.com/oliverlorenz/lib-tasks-storage-github/compare/v1.2.0...v1.3.0) (2026-11-22)
 
 ### Features
