@@ -81,6 +81,17 @@ Regeln im Detail (`GithubTaskMapper`):
 - Die REST-API legt Issues immer offen an — ein Task mit Status `done`/`cancelled` wird vom Storage
   daher angelegt und direkt danach geschlossen.
 
+Native Beziehungen (`GithubTaskRelationsService`):
+
+- `parentId` wird zusätzlich als Sub-Issue des Parent-Issues gespiegelt (`replace_parent: true`),
+  `finish_to_start`-Dependencies als „blocked by“. Andere Dependency-Typen werden nicht gespiegelt.
+- Der Meta-Block bleibt maßgeblich; die Beziehungen sind ein reiner Spiegel beim Schreiben. Bei
+  `create`/`update` wird nur die Differenz zwischen altem und neuem Task an GitHub geschickt.
+  Änderungen an den Beziehungen in der GitHub-Oberfläche fließen nicht zurück.
+- Die API adressiert Issues über die numerische `id`, nicht über die Nummer. Verweise auf unbekannte
+  Tasks oder auf den Task selbst bleiben im Meta-Block, werden aber nicht gespiegelt. Ein 404 beim
+  Entfernen einer Beziehung gilt als „bereits entfernt“.
+
 ## Milestone-Mapping
 
 | lib-tasks | GitHub |
@@ -176,5 +187,5 @@ beiden Paketen werden nur Typen importiert.
 4. `GithubTaskStorage` (#4)
 5. `GithubMilestoneStorage` (#5)
 6. `GithubEpicStorage` (#6)
-7. Optional: `parentId` und `finish_to_start`-Dependencies als native Sub-Issues bzw.
-   „blocked by“ spiegeln; der Meta-Block bleibt maßgeblich (#7)
+7. `parentId` und `finish_to_start`-Dependencies als native Sub-Issues bzw. „blocked by“
+   spiegeln; der Meta-Block bleibt maßgeblich (#7)

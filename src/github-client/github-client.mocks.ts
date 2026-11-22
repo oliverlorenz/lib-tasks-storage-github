@@ -9,10 +9,16 @@ import type {
 
 export const mockGithubRepository = { owner: 'octo-owner', repo: 'octo-tasks' };
 
+export function toMockIssueId(issueNumber: number): number {
+  return 1000 + issueNumber;
+}
+
 export class FakeGithubClient implements GithubClient {
   public readonly issues: GithubIssue[] = [];
   public readonly milestones: GithubMilestone[] = [];
   public readonly milestoneNumberByIssueNumber = new Map<number, number | null>();
+  public readonly parentNumberBySubIssueId = new Map<number, number>();
+  public readonly blockingIssueIdsByIssueNumber = new Map<number, Set<number>>();
   private nextIssueNumber = 1;
 
   public listIssues(filter: GithubIssueListFilter): Promise<GithubIssue[]> {
@@ -86,9 +92,38 @@ export class FakeGithubClient implements GithubClient {
     return Promise.resolve();
   }
 
-  public seedIssue(issue: Omit<GithubIssue, 'number' | 'node_id'>): GithubIssue {
+  public addSubIssue(parentIssueNumber: number, subIssueId: number): Promise<void> {
+    this.parentNumberBySubIssueId.set(subIssueId, parentIssueNumber);
+    return Promise.resolve();
+  }
+
+  public removeSubIssue(parentIssueNumber: number, subIssueId: number): Promise<void> {
+    if (this.parentNumberBySubIssueId.get(subIssueId) === parentIssueNumber) {
+      this.parentNumberBySubIssueId.delete(subIssueId);
+    }
+    return Promise.resolve();
+  }
+
+  public addBlockedByDependency(issueNumber: number, blockingIssueId: number): Promise<void> {
+    const blockingIssueIds = this.blockingIssueIdsByIssueNumber.get(issueNumber) ?? new Set();
+    blockingIssueIds.add(blockingIssueId);
+    this.blockingIssueIdsByIssueNumber.set(issueNumber, blockingIssueIds);
+    return Promise.resolve();
+  }
+
+  public removeBlockedByDependency(issueNumber: number, blockingIssueId: number): Promise<void> {
+    this.blockingIssueIdsByIssueNumber.get(issueNumber)?.delete(blockingIssueId);
+    return Promise.resolve();
+  }
+
+  public seedIssue(issue: Omit<GithubIssue, 'id' | 'number' | 'node_id'>): GithubIssue {
     const issueNumber = this.nextIssueNumber++;
-    const seeded: GithubIssue = { ...issue, number: issueNumber, node_id: `I_node_${issueNumber}` };
+    const seeded: GithubIssue = {
+      ...issue,
+      id: toMockIssueId(issueNumber),
+      number: issueNumber,
+      node_id: `I_node_${issueNumber}`,
+    };
     this.issues.push(seeded);
     return seeded;
   }
@@ -96,6 +131,7 @@ export class FakeGithubClient implements GithubClient {
   private toIssue(issueNumber: number, payload: GithubIssuePayload): GithubIssue {
     this.milestoneNumberByIssueNumber.set(issueNumber, payload.milestone);
     return {
+      id: toMockIssueId(issueNumber),
       number: issueNumber,
       node_id: `I_node_${issueNumber}`,
       title: payload.title,

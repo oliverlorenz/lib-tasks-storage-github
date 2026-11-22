@@ -55,6 +55,8 @@ Each task becomes one issue:
 | `tags` | labels |
 | `assignees` | assignees (GitHub logins) |
 | `milestoneId` | native GitHub milestone (see below) |
+| `parentId` | metadata block, mirrored as native sub-issue of the parent's issue (see below) |
+| `dependencies` | metadata block; `finish_to_start` mirrored as native "blocked by" relation |
 | all other fields (`id`, `priority`, dates, `dependencies`, ...) | hidden `<!-- lib-tasks:meta ... -->` block at the end of the body |
 
 Every managed issue carries the marker label `lib-tasks`; issues without it, pull requests and epic
@@ -66,6 +68,27 @@ GitHub milestone whose description contains a `lib-tasks:meta` block with that `
 `create`/`update` throw.
 
 `delete` **permanently deletes** the issue (GraphQL `deleteIssue`).
+
+#### Sub-issues and "blocked by"
+
+`parentId` and `finish_to_start` dependencies are additionally mirrored as native GitHub
+relations, so the hierarchy and blockers show up in the GitHub UI:
+
+- `parentId` → the issue becomes a **sub-issue** of the parent task's issue (an existing parent is
+  replaced).
+- `dependencies` of type `finish_to_start` → the issue is **blocked by** the dependency's issue.
+  Other dependency types are not mirrored.
+
+The metadata block stays authoritative; the native relations are a write-only mirror:
+
+- Relations are synced on `create` and `update` — only the difference between the previous and the
+  new `parentId` / `dependencies` is sent to GitHub. Changing relations in the GitHub UI does not
+  change the task, and the storage does not repair drift on unrelated updates.
+- The referenced task must already exist when the referencing task is written; references to
+  unknown tasks (or to the task itself) stay in the metadata block but are not mirrored.
+- Removing a relation that no longer exists on GitHub is ignored.
+- `create` lists the managed issues once more if the task has a `parentId` or `finish_to_start`
+  dependencies, to resolve the referenced issues.
 
 ### Milestones
 

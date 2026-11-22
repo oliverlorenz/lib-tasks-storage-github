@@ -208,6 +208,99 @@ describe('OctokitGithubClient', () => {
     });
   });
 
+  describe('addSubIssue', () => {
+    test('adds the sub-issue by id and replaces an existing parent', async () => {
+      octokit.rest.issues.addSubIssue.mockResolvedValue({} as never);
+
+      await client.addSubIssue(5, 1006);
+
+      expect(octokit.rest.issues.addSubIssue).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        issue_number: 5,
+        sub_issue_id: 1006,
+        replace_parent: true,
+      });
+    });
+  });
+
+  describe('removeSubIssue', () => {
+    test('removes the sub-issue by id', async () => {
+      octokit.rest.issues.removeSubIssue.mockResolvedValue({} as never);
+
+      await client.removeSubIssue(5, 1006);
+
+      expect(octokit.rest.issues.removeSubIssue).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        issue_number: 5,
+        sub_issue_id: 1006,
+      });
+    });
+
+    test('ignores a relation that no longer exists', async () => {
+      octokit.rest.issues.removeSubIssue.mockRejectedValue(
+        Object.assign(new Error('Not Found'), { status: 404 }),
+      );
+
+      await expect(client.removeSubIssue(5, 1006)).resolves.toBeUndefined();
+    });
+
+    test('wraps other errors', async () => {
+      octokit.rest.issues.removeSubIssue.mockRejectedValue(
+        Object.assign(new Error('Forbidden'), { status: 403 }),
+      );
+
+      await expect(client.removeSubIssue(5, 1006)).rejects.toThrow(
+        'GitHub API request failed (remove sub-issue 1006 from issue #5 in octo-owner/octo-tasks): Forbidden',
+      );
+    });
+  });
+
+  describe('addBlockedByDependency', () => {
+    test('adds the blocking issue by id', async () => {
+      octokit.rest.issues.addBlockedByDependency.mockResolvedValue({} as never);
+
+      await client.addBlockedByDependency(5, 1007);
+
+      expect(octokit.rest.issues.addBlockedByDependency).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        issue_number: 5,
+        issue_id: 1007,
+      });
+    });
+  });
+
+  describe('removeBlockedByDependency', () => {
+    test('removes the blocking issue by id', async () => {
+      octokit.rest.issues.removeDependencyBlockedBy.mockResolvedValue({} as never);
+
+      await client.removeBlockedByDependency(5, 1007);
+
+      expect(octokit.rest.issues.removeDependencyBlockedBy).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        issue_number: 5,
+        issue_id: 1007,
+      });
+    });
+
+    test('ignores a relation that no longer exists', async () => {
+      octokit.rest.issues.removeDependencyBlockedBy.mockRejectedValue({ status: 404 });
+
+      await expect(client.removeBlockedByDependency(5, 1007)).resolves.toBeUndefined();
+    });
+
+    test('wraps non-object rejections', async () => {
+      octokit.rest.issues.removeDependencyBlockedBy.mockRejectedValue('boom');
+
+      await expect(client.removeBlockedByDependency(5, 1007)).rejects.toThrow(
+        'GitHub API request failed (remove blocked-by 1007 from issue #5 in octo-owner/octo-tasks): boom',
+      );
+    });
+  });
+
   describe('error handling', () => {
     test('wraps GitHub errors with operation and repository', async () => {
       const cause = new Error('Validation Failed');

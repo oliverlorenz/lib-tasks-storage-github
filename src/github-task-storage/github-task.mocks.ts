@@ -56,6 +56,7 @@ export const mockFullTask: Task = {
 
 export function createMockIssueFromPayload(payload: GithubIssuePayload, number = 42): GithubIssue {
   return {
+    id: 1000 + number,
     number,
     node_id: `I_node_${number}`,
     title: payload.title,

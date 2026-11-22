@@ -124,6 +124,54 @@ export class OctokitGithubClient implements GithubClient {
     );
   }
 
+  public async addSubIssue(parentIssueNumber: number, subIssueId: number): Promise<void> {
+    await this.request(`add sub-issue ${subIssueId} to issue #${parentIssueNumber}`, () =>
+      this.octokit.rest.issues.addSubIssue({
+        ...this.repository,
+        issue_number: parentIssueNumber,
+        sub_issue_id: subIssueId,
+        replace_parent: true,
+      }),
+    );
+  }
+
+  public async removeSubIssue(parentIssueNumber: number, subIssueId: number): Promise<void> {
+    await this.requestIgnoringNotFound(
+      `remove sub-issue ${subIssueId} from issue #${parentIssueNumber}`,
+      () =>
+        this.octokit.rest.issues.removeSubIssue({
+          ...this.repository,
+          issue_number: parentIssueNumber,
+          sub_issue_id: subIssueId,
+        }),
+    );
+  }
+
+  public async addBlockedByDependency(issueNumber: number, blockingIssueId: number): Promise<void> {
+    await this.request(`add blocked-by ${blockingIssueId} to issue #${issueNumber}`, () =>
+      this.octokit.rest.issues.addBlockedByDependency({
+        ...this.repository,
+        issue_number: issueNumber,
+        issue_id: blockingIssueId,
+      }),
+    );
+  }
+
+  public async removeBlockedByDependency(
+    issueNumber: number,
+    blockingIssueId: number,
+  ): Promise<void> {
+    await this.requestIgnoringNotFound(
+      `remove blocked-by ${blockingIssueId} from issue #${issueNumber}`,
+      () =>
+        this.octokit.rest.issues.removeDependencyBlockedBy({
+          ...this.repository,
+          issue_number: issueNumber,
+          issue_id: blockingIssueId,
+        }),
+    );
+  }
+
   private toMilestoneParameters(payload: GithubMilestonePayload): {
     title: string;
     description: string;
@@ -138,15 +186,36 @@ export class OctokitGithubClient implements GithubClient {
     };
   }
 
+  private async requestIgnoringNotFound(
+    operation: string,
+    call: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await call();
+    } catch (error) {
+      if (!this.isNotFoundError(error)) {
+        throw this.toRequestError(operation, error);
+      }
+    }
+  }
+
+  private isNotFoundError(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && 'status' in error && error.status === 404;
+  }
+
   private async request<T>(operation: string, call: () => Promise<T>): Promise<T> {
     try {
       return await call();
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(
-        `GitHub API request failed (${operation} in ${this.repository.owner}/${this.repository.repo}): ${reason}`,
-        { cause: error },
-      );
+      throw this.toRequestError(operation, error);
     }
+  }
+
+  private toRequestError(operation: string, error: unknown): Error {
+    const reason = error instanceof Error ? error.message : String(error);
+    return new Error(
+      `GitHub API request failed (${operation} in ${this.repository.owner}/${this.repository.repo}): ${reason}`,
+      { cause: error },
+    );
   }
 }
