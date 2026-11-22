@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { mockDeep } from 'vitest-mock-extended';
 import type { DeepMockProxy } from 'vitest-mock-extended';
 import { mockGithubRepository } from './github-client.mocks.js';
-import type { GithubIssuePayload } from './github-client.types.js';
+import type { GithubIssuePayload, GithubMilestonePayload } from './github-client.types.js';
 import { OctokitGithubClient } from './octokit-github-client.service.js';
 
 const openPayload: GithubIssuePayload = {
@@ -20,6 +20,13 @@ const closedPayload: GithubIssuePayload = {
   state: 'closed',
   stateReason: 'not_planned',
   milestone: 7,
+};
+
+const milestonePayload: GithubMilestonePayload = {
+  title: 'Beta release',
+  description: 'meta',
+  state: 'closed',
+  dueOn: '2026-12-01T12:00:00.000Z',
 };
 
 let octokit: DeepMockProxy<Octokit>;
@@ -147,6 +154,56 @@ describe('OctokitGithubClient', () => {
         repo: 'octo-tasks',
         state: 'all',
         per_page: 100,
+      });
+    });
+  });
+
+  describe('createMilestone', () => {
+    test('creates the milestone with all payload fields', async () => {
+      octokit.rest.issues.createMilestone.mockResolvedValue({ data: { number: 3 } } as never);
+
+      const milestone = await client.createMilestone(milestonePayload);
+
+      expect(milestone.number).toBe(3);
+      expect(octokit.rest.issues.createMilestone).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        title: 'Beta release',
+        description: 'meta',
+        state: 'closed',
+        due_on: '2026-12-01T12:00:00.000Z',
+      });
+    });
+  });
+
+  describe('updateMilestone', () => {
+    test('updates the milestone by number with all payload fields', async () => {
+      octokit.rest.issues.updateMilestone.mockResolvedValue({ data: { number: 3 } } as never);
+
+      await client.updateMilestone(3, milestonePayload);
+
+      expect(octokit.rest.issues.updateMilestone).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        milestone_number: 3,
+        title: 'Beta release',
+        description: 'meta',
+        state: 'closed',
+        due_on: '2026-12-01T12:00:00.000Z',
+      });
+    });
+  });
+
+  describe('deleteMilestone', () => {
+    test('deletes the milestone via REST', async () => {
+      octokit.rest.issues.deleteMilestone.mockResolvedValue({} as never);
+
+      await client.deleteMilestone(3);
+
+      expect(octokit.rest.issues.deleteMilestone).toHaveBeenCalledWith({
+        owner: 'octo-owner',
+        repo: 'octo-tasks',
+        milestone_number: 3,
       });
     });
   });

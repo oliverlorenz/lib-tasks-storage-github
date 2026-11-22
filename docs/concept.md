@@ -91,6 +91,18 @@ Regeln im Detail (`GithubTaskMapper`):
 | `status: reached` / `missed` | `closed`, Unterscheidung im Meta-Block |
 | `id`, `epicId` | Meta-Block der Beschreibung |
 
+Regeln im Detail (`GithubMilestoneMapper`):
+
+- Der Meta-Block enthält `id`, optional `epicId`, `status` und das exakte `dueDate`.
+- GitHub speichert `due_on` nur tagesgenau. Geschrieben wird der UTC-Tag von `dueDate` (12:00 UTC,
+  damit die Zeitzonen-Normalisierung von GitHub den Tag nicht verschiebt). Beim Lesen gewinnt das
+  exakte `dueDate` aus dem Meta-Block, solange `due_on` auf denselben UTC-Tag fällt; sonst (Änderung
+  in der GitHub-Oberfläche) gilt `due_on`. Fehlt `due_on`, wird das `dueDate` aus dem Meta-Block
+  verwendet.
+- Offener Milestone → `open`. Geschlossener Milestone → `missed`, wenn der Meta-Block das sagt,
+  sonst `reached` (auch wenn er in der GitHub-Oberfläche geschlossen wurde).
+- Milestones ohne gültigen Meta-Block werden ignoriert.
+
 ## Epic-Mapping
 
 | lib-tasks | GitHub |

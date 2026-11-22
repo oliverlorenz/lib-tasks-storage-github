@@ -4,6 +4,7 @@ import type {
   GithubIssueListFilter,
   GithubIssuePayload,
   GithubMilestone,
+  GithubMilestonePayload,
 } from './github-client.types.js';
 
 export const mockGithubRepository = { owner: 'octo-owner', repo: 'octo-tasks' };
@@ -54,6 +55,37 @@ export class FakeGithubClient implements GithubClient {
     return Promise.resolve(structuredClone(this.milestones));
   }
 
+  public createMilestone(payload: GithubMilestonePayload): Promise<GithubMilestone> {
+    const milestoneNumber =
+      Math.max(0, ...this.milestones.map((milestone) => milestone.number)) + 1;
+    const milestone = this.toMilestone(milestoneNumber, payload);
+    this.milestones.push(milestone);
+    return Promise.resolve(structuredClone(milestone));
+  }
+
+  public updateMilestone(
+    milestoneNumber: number,
+    payload: GithubMilestonePayload,
+  ): Promise<GithubMilestone> {
+    const index = this.milestones.findIndex((milestone) => milestone.number === milestoneNumber);
+    if (index === -1) {
+      return Promise.reject(
+        new Error(`GitHub API request failed: milestone #${milestoneNumber} not found`),
+      );
+    }
+    const milestone = this.toMilestone(milestoneNumber, payload);
+    this.milestones[index] = milestone;
+    return Promise.resolve(structuredClone(milestone));
+  }
+
+  public deleteMilestone(milestoneNumber: number): Promise<void> {
+    const index = this.milestones.findIndex((milestone) => milestone.number === milestoneNumber);
+    if (index !== -1) {
+      this.milestones.splice(index, 1);
+    }
+    return Promise.resolve();
+  }
+
   public seedIssue(issue: Omit<GithubIssue, 'number' | 'node_id'>): GithubIssue {
     const issueNumber = this.nextIssueNumber++;
     const seeded: GithubIssue = { ...issue, number: issueNumber, node_id: `I_node_${issueNumber}` };
@@ -74,6 +106,16 @@ export class FakeGithubClient implements GithubClient {
       assignees: payload.assignees.map(
         (login) => ({ login }) as NonNullable<GithubIssue['assignees']>[number],
       ),
+    };
+  }
+
+  private toMilestone(milestoneNumber: number, payload: GithubMilestonePayload): GithubMilestone {
+    return {
+      number: milestoneNumber,
+      title: payload.title,
+      description: payload.description,
+      state: payload.state,
+      due_on: payload.dueOn,
     };
   }
 
