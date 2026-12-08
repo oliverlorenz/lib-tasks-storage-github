@@ -143,7 +143,7 @@ jobs:
         run: exit 1
 
   auto-merge:
-    name: Auto-merge Dependabot patch and minor updates
+    name: Auto-merge Dependabot updates
     needs: [ci-result]
     if: >-
       !cancelled() &&
@@ -159,10 +159,18 @@ jobs:
       - name: Fetch Dependabot metadata
         id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      - name: Auto-merge patch and minor updates
+      # Majors only for dev dependencies that CI exercises, not for release tooling or peer dependencies.
+      - name: Auto-merge patch, minor and dev dependency major updates
         if: >-
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
-          steps.meta.outputs.update-type == 'version-update:semver-minor'
+          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
+          (steps.meta.outputs.update-type == 'version-update:semver-major' &&
+          steps.meta.outputs.package-ecosystem == 'npm_and_yarn' &&
+          steps.meta.outputs.dependency-type == 'direct:development' &&
+          !contains(steps.meta.outputs.dependency-names, 'semantic-release') &&
+          !contains(steps.meta.outputs.dependency-names, 'conventional-changelog') &&
+          !contains(steps.meta.outputs.dependency-names, '@octokit/rest') &&
+          !contains(steps.meta.outputs.dependency-names, '@oliverlorenz/lib-tasks'))
         # CI already passed, so merge directly. `--auto` only works with branch
         # protection and covers required checks that are still pending. Retry
         # because GitHub computes mergeability asynchronously.
