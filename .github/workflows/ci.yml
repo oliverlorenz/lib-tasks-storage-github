@@ -163,7 +163,16 @@ jobs:
         if: >-
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
           steps.meta.outputs.update-type == 'version-update:semver-minor'
-        run: gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+        # CI already passed, so merge directly. `--auto` only works with branch
+        # protection and covers required checks that are still pending. Retry
+        # because GitHub computes mergeability asynchronously.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if gh pr merge --squash --match-head-commit "$HEAD_SHA" "$PR_URL"; then exit 0; fi
+            if gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"; then exit 0; fi
+            sleep 10
+          done
+          exit 1
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
